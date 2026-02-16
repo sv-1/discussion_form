@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Black (format check)
+        run: black --check --line-length 100 app notifications_service tests
+
+      - name: isort (import order check)
+        run: isort --check-only --profile black --line-length 100 app notifications_service tests
+
+      - name: Flake8
+        run: flake8 --config .flake8 app notifications_service tests
+
+      - name: Pylint
+        run: pylint --rcfile=.pylintrc app notifications_service
+
+      - name: Mypy (strict)
+        run: mypy --config-file mypy.ini app notifications_service
+
+      - name: Bandit (security scan)
+        run: bandit -r app notifications_service -x tests,alembic,manual
+
+      - name: Run tests with coverage
+        run: pytest --cov=app --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          if-no-files-found: error

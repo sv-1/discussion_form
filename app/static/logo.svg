@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Discussion Form logo">
+  <defs>
+    <linearGradient id="g" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#134e4a" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="url(#g)" />
+  <path d="M64 84h128a20 20 0 0 1 20 20v52a20 20 0 0 1-20 20h-48l-32 28v-28H64a20 20 0 0 1-20-20v-52a20 20 0 0 1 20-20Z" fill="#e6fffb" />
+  <circle cx="96" cy="130" r="10" fill="#0f766e" />
+  <circle cx="128" cy="130" r="10" fill="#0f766e" />
+  <circle cx="160" cy="130" r="10" fill="#0f766e" />
+</svg>

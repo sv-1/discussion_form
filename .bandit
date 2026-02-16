@@ -1,0 +1,4 @@
+[bandit]
+exclude_dirs = tests,alembic,manual,.mypy_cache,.pytest_cache
+exclude = tests,alembic,manual,.mypy_cache,.pytest_cache
+skips = B101,B105,B106,B107,B113

@@ -1,0 +1,143 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+        VITE_NOTIFICATIONS_API_BASE_URL: ${VITE_NOTIFICATIONS_API_BASE_URL:-http://localhost:8001}
+        VITE_WS_BASE_URL: ${VITE_WS_BASE_URL:-ws://localhost:8000}
+    ports:
+      - "3000:80"
+    depends_on:
+      app:
+        condition: service_started
+    networks:
+      - backend
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    environment:
+      APP_MODULE: app.main:app
+      APP_PORT: 8000
+      APP_ENV: ${APP_ENV:-prod}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://discussion_user:discussion_pass@postgres:5432/discussion_db}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      REDIS_QUEUE_URL: ${REDIS_QUEUE_URL:-redis://redis-queue:6379/1}
+      JWT_SECRET: ${JWT_SECRET:-change-this-in-real-env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:5173}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+
+  notifications:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    environment:
+      APP_MODULE: notifications_service.app:app
+      APP_PORT: 8001
+      APP_ENV: ${APP_ENV:-prod}
+      NOTIFICATIONS_DATABASE_URL: ${NOTIFICATIONS_DATABASE_URL:-postgresql+psycopg://discussion_user:discussion_pass@postgres:5432/discussion_db}
+      JWT_SECRET: ${JWT_SECRET:-change-this-in-real-env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_ISSUER: ${JWT_ISSUER:-discussion-form}
+      NOTIFY_QUEUE_BACKEND: ${NOTIFY_QUEUE_BACKEND:-redis}
+      NOTIFY_REDIS_URL: ${NOTIFY_REDIS_URL:-redis://redis-queue:6379/1}
+      NOTIFY_REDIS_QUEUE_KEY: ${NOTIFY_REDIS_QUEUE_KEY:-notifications:events}
+      NOTIFY_REDIS_PROCESSING_KEY: ${NOTIFY_REDIS_PROCESSING_KEY:-notifications:events:processing}
+      NOTIFY_REDIS_DEAD_LETTER_KEY: ${NOTIFY_REDIS_DEAD_LETTER_KEY:-notifications:events:dead_letter}
+      NOTIFY_REDIS_PROCESSED_KEY_PREFIX: ${NOTIFY_REDIS_PROCESSED_KEY_PREFIX:-notifications:events:processed:}
+      NOTIFY_REDIS_PROCESSED_TTL_SECONDS: ${NOTIFY_REDIS_PROCESSED_TTL_SECONDS:-86400}
+      NOTIFY_SUBSCRIBED_TOPICS: ${NOTIFY_SUBSCRIBED_TOPICS:-thread.created,comment.created,comment.replied,user.mentioned,like.toggled}
+      NOTIFY_WS_REDIS_URL: ${NOTIFY_WS_REDIS_URL:-redis://redis:6379/0}
+      NOTIFY_WS_CHANNEL: ${NOTIFY_WS_CHANNEL:-ws:broadcast}
+      NOTIFY_RABBITMQ_URL: ${NOTIFY_RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672/}
+      NOTIFY_RABBITMQ_QUEUE: ${NOTIFY_RABBITMQ_QUEUE:-notifications.events}
+      NOTIFY_HANDLER_RETRY_ATTEMPTS: ${NOTIFY_HANDLER_RETRY_ATTEMPTS:-3}
+      NOTIFY_HANDLER_RETRY_BACKOFF_SECONDS: ${NOTIFY_HANDLER_RETRY_BACKOFF_SECONDS:-0.5}
+      NOTIFY_CONSUMER_RETRY_ATTEMPTS: ${NOTIFY_CONSUMER_RETRY_ATTEMPTS:-3}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:5173}
+      CORS_ALLOW_CREDENTIALS: ${CORS_ALLOW_CREDENTIALS:-true}
+      CORS_ALLOW_METHODS: ${CORS_ALLOW_METHODS:-*}
+      CORS_ALLOW_HEADERS: ${CORS_ALLOW_HEADERS:-*}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-discussion_db}
+      POSTGRES_USER: ${POSTGRES_USER:-discussion_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-discussion_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-discussion_user} -d ${POSTGRES_DB:-discussion_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - backend
+    restart: unless-stopped
+
+  redis-queue:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_queue_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  redis_queue_data:
+
+networks:
+  backend:
+    driver: bridge

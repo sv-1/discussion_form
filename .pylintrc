@@ -1,0 +1,33 @@
+[MASTER]
+py-version = 3.11
+jobs = 0
+recursive = yes
+fail-under = 9.0
+ignore-paths = (^alembic/.*$|^tests/.*$|^manual/.*$|^.pytest_cache/.*$|^__pycache__/.*$)
+load-plugins = pylint.extensions.docparams,pylint.extensions.bad_builtin
+
+[MESSAGES CONTROL]
+enable = all
+; Disabled with justification:
+; - C0114/C0115/C0116: strict docstring rules are noisy for SQLAlchemy/Pydantic-heavy code.
+; - R0903: data model classes intentionally expose few public methods.
+; - R0801: duplicate-code can be acceptable in schema/repository layers for clarity.
+; - E1101: no-member is often a false positive with SQLAlchemy descriptors/dynamic attrs.
+disable = C0114,C0115,C0116,R0903,R0801,E1101
+
+[FORMAT]
+max-line-length = 100
+
+[BASIC]
+good-names = i,j,k,ex,db,id,pk,q,ws
+
+[TYPECHECK]
+generated-members = metadata,query,objects
+
+[DESIGN]
+max-args = 10
+max-attributes = 15
+
+[REPORTS]
+score = yes
+
