@@ -16,7 +16,6 @@ coverage.xml
 # DB / local artifacts
 *.db
 *.sqlite3
-.snapshot-*.zip
 _audit_files.txt
 
 # Frontend
