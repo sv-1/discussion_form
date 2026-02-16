@@ -307,50 +307,6 @@ async def reset_password(
     return MessageResponse(message="Password has been reset")
 
 
-@router.post(
-    "/password-reset-token", response_model=TokenValueResponse, include_in_schema=False
-)
-async def legacy_password_reset_token_endpoint(
-    payload: PasswordResetTokenRequest,
-    auth_service: AuthService = Depends(get_auth_service),
-) -> TokenValueResponse:
-    """
-    Legacy password reset token endpoint.
-
-    Args:
-        payload: Payload.
-        auth_service: Auth service.
-
-    Returns:
-        TokenValueResponse: Result of the operation.
-
-    Example:
-        >>> await legacy_password_reset_token_endpoint(...)
-    """
-    return await request_password_reset(payload=payload, auth_service=auth_service)
-
-
-@router.post("/password-reset", response_model=MessageResponse, include_in_schema=False)
-async def legacy_password_reset_endpoint(
-    payload: PasswordResetConfirmRequest,
-    auth_service: AuthService = Depends(get_auth_service),
-) -> MessageResponse:
-    """
-    Legacy password reset endpoint.
-
-    Args:
-        payload: Payload.
-        auth_service: Auth service.
-
-    Returns:
-        MessageResponse: Result of the operation.
-
-    Example:
-        >>> await legacy_password_reset_endpoint(...)
-    """
-    return await reset_password(payload=payload, auth_service=auth_service)
-
-
 @router.post("/email-verification-token", response_model=TokenValueResponse)
 async def generate_email_verification_token(
     payload: EmailVerificationTokenRequest,

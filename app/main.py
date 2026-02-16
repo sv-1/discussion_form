@@ -12,7 +12,6 @@ from sqlalchemy import text
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.dependencies import session_scope
-from app.core.exceptions import AuthenticationException
 from app.core.logging import configure_logging
 from app.core.openapi import OPENAPI_TAGS, build_custom_openapi
 from app.core.redis_client import get_redis_client
@@ -113,14 +112,6 @@ def create_app() -> FastAPI:
                 },
             },
         }
-
-    @app.get("/_test/auth-401", tags=["test"])
-    async def test_auth_401() -> dict:
-        raise AuthenticationException(message="Invalid credentials")
-
-    @app.get("/_test/validation", tags=["test"])
-    async def test_validation(value: int) -> dict[str, int]:
-        return {"value": value}
 
     return app
 

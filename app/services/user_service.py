@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.security import hash_password, verify_password
 from app.models.user import User
 from app.repositories.thread_repository import ThreadRepository
 from app.repositories.user_repository import UserRepository
@@ -156,3 +157,20 @@ class UserService:
         return await self.thread_repository.list_by_author(
             author_id=user_id, skip=skip, limit=size
         )
+
+    async def change_password(
+        self,
+        user_id: UUID,
+        *,
+        current_password: str,
+        current_password_hash: str,
+        new_password: str,
+    ) -> User:
+        if not await verify_password(current_password, current_password_hash):
+            raise BadRequestException(message="Current password is incorrect")
+
+        new_hash = await hash_password(new_password)
+        updated = await self.user_repository.update_password_hash(user_id, new_hash)
+        if updated is None:
+            raise NotFoundException(message="User profile not found")
+        return updated

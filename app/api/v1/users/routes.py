@@ -6,10 +6,9 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Path, Query, status
+from fastapi import APIRouter, Body, Depends, Path, Query, status
 
 from app.core.dependencies import get_current_user, get_db, get_user_service
-from app.core.security import hash_password, verify_password
 from app.models.thread import Thread
 from app.models.user import User
 from app.schemas.auth import ChangePasswordRequest, MessageResponse
@@ -238,19 +237,12 @@ async def change_password(
     current_user: User = Depends(get_current_user),
     user_service: UserService = Depends(get_user_service),
 ) -> MessageResponse:
-    if not await verify_password(payload.current_password, current_user.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"error": {"code": "bad_request", "message": "Current password is incorrect"}},
-        )
-    updated = await user_service.user_repository.update_password_hash(
-        current_user.id, await hash_password(payload.new_password)
+    await user_service.change_password(
+        current_user.id,
+        current_password=payload.current_password,
+        current_password_hash=current_user.password_hash,
+        new_password=payload.new_password,
     )
-    if updated is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error": {"code": "not_found", "message": "User profile not found"}},
-        )
     return MessageResponse(message="Password changed successfully")
 
 
