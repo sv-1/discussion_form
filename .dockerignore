@@ -23,6 +23,7 @@ build/
 dist/
 pip-wheel-metadata/
 .env
+.env.docker
 .env.*
 tests/
 docs/
